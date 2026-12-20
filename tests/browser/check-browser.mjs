@@ -60,6 +60,20 @@ try{
   });
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   assert.equal(await page.locator('#mainMenuStage #scientificMode').count(),0);
+  await mkdir('.qa',{recursive:true});
+  await page.screenshot({path:`.qa/${engine}-113-title.png`});
+  await page.locator('#menuSettings').click();
+  for(const [mode,resolution,detail] of [['desktop','auto',2],['touch','2',3]]){
+    const button=page.locator('.preset-button[data-mode="'+mode+'"]');
+    await button.click();
+    assert.equal(await button.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await page.evaluate(()=>{
+      const prefs=JSON.parse(localStorage.getItem('spacebitz:field:settings'));
+      return [document.body.dataset.controls,prefs.resolution,prefs.pixelSize];
+    }),[mode,resolution,detail]);
+  }
+  await page.locator('#setting-pixelSize').evaluate(el=>{el.value='2';el.dispatchEvent(new Event('change'));});
+  await page.locator('#modalClose').click();
   await page.locator('#startGame').click();
   assert.equal(await page.locator('#universeName').inputValue(),'','New Universe should start with an empty name');
   assert.equal(await page.locator('#scientificMode').isChecked(),true);
