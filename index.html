@@ -121,33 +121,37 @@
     </div>
   </div>
   <div id="welcome" class="overlay visible" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <canvas id="menuSky" aria-hidden="true"></canvas>
     <div class="welcome-card glass">
       <section id="mainMenuStage" class="menu-stage main-menu-stage">
-        <span class="version-chip main-menu-version">v1.12.35</span>
+        <span class="version-chip main-menu-version">v1.13.0</span>
         <div id="welcomeTitle" class="hero-logo" role="heading" aria-level="1" aria-label="SpaceBitz">
           <img class="hero-wordmark" src="./assets/spacebitz-title.svg" alt="" width="696" height="156" aria-hidden="true">
         </div>
         <div class="main-menu-actions">
           <button id="startGame" class="button menu-choice menu-choice-primary"><span>START GAME</span></button>
-          <button id="multiplayerGame" class="button menu-choice"><span>MULTIPLAYER</span></button>
           <button id="menuSettings" class="button menu-choice"><span>SETTINGS</span></button>
+          <button id="multiplayerGame" class="button menu-choice" disabled>MULTIPLAYER <small>SOON</small></button>
         </div>
       </section>
 
       <section id="universeMenuStage" class="menu-stage generation-stage" hidden>
-        <div class="generation-top"><button id="backToMain" class="text-button generation-back" type="button">← MAIN MENU</button><span class="eyebrow accent">NEW UNIVERSE</span></div>
+        <div class="generation-top"><button id="backToMain" class="text-button generation-back" type="button">← BACK</button><span class="eyebrow accent" id="voyageTitle">VOYAGES</span></div>
         <div class="generation-columns">
           <div class="generation-column">
             <div id="generationFields">
-              <div class="generation-inputs"><div class="create-row"><label for="universeName">UNIVERSE NAME</label><input id="universeName" maxlength="40" placeholder="Universe name" autocomplete="off"></div><div class="create-row"><label for="universeSeed">SEED <small>OPTIONAL</small></label><input id="universeSeed" maxlength="64" placeholder="Surprise me" autocomplete="off"></div></div>
-              <div class="universe-mode-row"><label class="scientific-check"><input id="scientificMode" type="checkbox" checked> <span>SCIENTIFIC MODE</span></label><button id="generationOptions" class="button subtle" hidden>GENERATION SETTINGS</button></div>
-              <p id="customUniverseWarning" class="custom-warning" hidden>Custom distribution active — generated universe may not reflect observed stellar populations.</p>
-              <details id="scientificDefaults" class="scientific-defaults"><summary>SCIENTIFIC DEFAULT RARITIES</summary><div class="scientific-body"><select id="scientificPool" aria-label="Scientific percentage category"></select><div id="scientificValues"></div><div id="scientificPages" class="editor-pages" hidden><button id="scientificPrev" class="button subtle" aria-label="Previous scientific entries">←</button><span id="scientificPage"></span><button id="scientificNext" class="button subtle" aria-label="Next scientific entries">→</button></div><output>TABLE TOTAL: 100.000000%</output></div></details>
-              <div class="welcome-actions"><button id="newGame" class="button primary">GENERATE / START</button><button id="solGame" class="button subtle">START ON SOL</button></div>
+              <div class="creation-heading">NEW UNIVERSE</div>
+              <div class="generation-inputs"><div class="create-row"><label for="universeName">UNIVERSE NAME</label><input id="universeName" maxlength="40" placeholder="My Universe" autocomplete="off"></div><div class="create-row"><label for="universeSeed">SEED <small>OPTIONAL</small></label><input id="universeSeed" maxlength="64" placeholder="Random" autocomplete="off"></div></div>
+              <div class="universe-mode-row"><label class="scientific-check"><input id="scientificMode" type="checkbox" checked> <span>SCIENTIFIC MODE</span></label><button id="generationOptions" class="button subtle" hidden>EDIT RARITIES</button></div>
+              <p class="science-help">Use observed star frequencies. Turn off to customize.</p>
+              <p id="customUniverseWarning" class="custom-warning" hidden>Custom star frequencies may differ from observed populations.</p>
+              <details id="scientificDefaults" class="scientific-defaults"><summary>VIEW SCIENTIFIC RARITIES</summary><div class="scientific-body"><select id="scientificPool" aria-label="Scientific percentage category"></select><div id="scientificValues"></div><div id="scientificPages" class="editor-pages" hidden><button id="scientificPrev" class="button subtle" aria-label="Previous scientific entries">←</button><span id="scientificPage"></span><button id="scientificNext" class="button subtle" aria-label="Next scientific entries">→</button></div><output>TABLE TOTAL: 100.000000%</output></div></details>
+              <div class="launch-options"><div class="launch-title">STARTING WORLD</div>
+              <div class="welcome-actions"><button id="newGame" class="button primary"><span class="orb alien"></span><span>GENERATE<small>New system</small></span></button><button id="solGame" class="button subtle"><span class="orb earth"></span><span>EARTH<small>Solar system</small></span></button></div></div>
             </div>
             <div id="generationEditor" class="generation-editor inline-editor" hidden></div>
           </div>
-          <aside class="voyages-column"><div class="saved-heading">SAVED GAMES / VOYAGES</div><div id="savedGames" class="saved-games" tabindex="0" aria-label="Saved voyages"></div><div class="welcome-foot generation-foot"><button id="importButton" class="text-button">IMPORT SAVE ↑</button><input id="importFile" type="file" accept="application/json,.json" hidden><button id="installButton" class="text-button" hidden>INSTALL APP ↓</button></div></aside>
+          <aside class="voyages-column"><div class="saved-heading">SAVED VOYAGES</div><div id="savedGames" class="saved-games" tabindex="0" aria-label="Saved voyages"></div><div class="welcome-foot generation-foot"><button id="importButton" class="text-button">↑ IMPORT SAVE</button><input id="importFile" type="file" accept="application/json,.json" hidden><button id="installButton" class="text-button" hidden>INSTALL APP ↓</button></div></aside>
         </div>
       </section>
       <section id="menuTerminal" class="menu-terminal" aria-label="Ship Terminal" hidden><h2>SHIP TERMINAL</h2><div id="menuTerminalMessages" role="log" aria-live="polite"></div></section>

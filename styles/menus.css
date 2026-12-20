@@ -1,0 +1,133 @@
+/* Title and voyage selection share a pixel-art horizon and stepped frames. */
+#welcome{padding-block:8px;background:linear-gradient(#09163244,#03081724)}
+#menuSky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+#welcome .welcome-card{position:relative;max-height:100%;clip-path:none}
+#welcome .hero-logo{width:min(100%,calc(var(--view-height)*.82));margin:auto;filter:drop-shadow(0 5px 0 #040d20)}
+#welcome .main-menu-actions{width:min(346px,94%);gap:13px}
+#welcome .menu-choice,#welcome .generation-stage button.button,.preset-button{
+  background:linear-gradient(#203855,#152941);border:2px solid #5980a1;color:#e0f1fa;
+  box-shadow:inset 0 2px #365172,inset 0 -4px #09192e;clip-path:var(--pixel-corners);
+}
+#welcome .menu-choice{min-height:54px;letter-spacing:.08em}
+#welcome .menu-choice-primary,#welcome #newGame,.preset-button[aria-pressed=true]{
+  background:linear-gradient(#a4f5db,#60cebc)!important;color:#082636!important;border-color:#c6ffee;
+  box-shadow:inset 0 2px #d5fff2,inset 0 -4px #338b91;text-shadow:none
+}
+#welcome .menu-choice-primary:before{left:22px}
+#welcome .menu-choice:disabled{font-size:9px;opacity:1;color:#849ab7;background:#0c192d;border-color:#284160;box-shadow:none}
+#welcome .menu-choice small{margin-left:8px;color:#efbc79;font:8px var(--pixel)}
+#welcome button:is(:hover,:focus-visible):enabled,.preset-button:is(:hover,:focus-visible){filter:brightness(1.16);border-color:#ffe1a0;outline-offset:-4px}
+#welcome button:active:enabled,.preset-button:active{transform:translateY(2px)}
+#welcome .main-menu-version{color:#a0c5d9;text-shadow:2px 2px #081328}
+#welcome .welcome-card:has(.generation-stage:not([hidden])){width:min(1080px,100%);max-height:100%;padding:0}
+#welcome .generation-stage{
+  height:min(568px,calc(var(--view-height) - 20px));background:#0b192ef7;border:2px solid #6e9cb6;
+  padding:18px;box-shadow:inset 0 3px #304867,inset 0 -4px #050d21;gap:16px;
+}
+#welcome .generation-top{margin:0;padding:0 2px 10px;min-height:38px;border-bottom:1px solid #355471}
+#welcome .generation-top .eyebrow{color:#ffc87b;letter-spacing:.18em;font-size:12px}
+#welcome .generation-columns{gap:16px;grid-template-columns:minmax(0,1.5fr) minmax(192px,1fr)}
+#welcome .generation-column,#welcome .voyages-column{background:#11233a;border:1px solid #38516e;padding:18px;min-width:0}
+#welcome .voyages-column{background:#091728}
+#welcome .saved-heading,.creation-heading,.launch-title{padding:0;margin:0 0 16px;border:0;color:#9aebdb;font:11px/1.6 var(--pixel);letter-spacing:.04em}
+#welcome .saved-heading{color:#a9d5f3}
+#welcome .create-row{min-width:0;gap:8px}
+#welcome .create-row label,.launch-title{font-size:9px;color:#b3cbe2}
+#welcome .create-row input{width:100%;min-width:0;height:46px;border:1px solid #466589;box-shadow:inset 0 3px #030b18;padding:0 10px;color:white;background:#061328;font:16px var(--mono)}
+#welcome .create-row input:focus{border-color:#99f6d5;outline-offset:-2px}
+#welcome .universe-mode-row{min-height:42px;margin:10px 0 0;flex-wrap:wrap}
+#welcome .scientific-check{min-height:40px;font-size:10px}
+#welcome .scientific-check input{width:26px;height:26px}
+#welcome .science-help,#welcome .custom-warning{margin:0 0 6px;font:13px/1.5 var(--mono);color:#afc4db}
+#welcome .custom-warning{color:#ffce8e}
+#generationFields:has(#scientificMode:not(:checked)) :is(.science-help,#scientificDefaults),
+#generationFields:has(details[open]) :is(.creation-heading,.science-help,.universe-mode-row){display:none}
+#welcome .scientific-defaults summary{color:#88c6fe;min-height:36px;padding:10px 0;letter-spacing:.03em}
+#welcome .scientific-body{top:38px}
+#welcome .launch-options{margin-top:auto}
+#welcome .launch-title{margin:0 0 8px}
+#welcome .welcome-actions{padding:0;margin:0}
+#welcome .welcome-actions .button{display:flex;align-items:center;justify-content:center;gap:12px;flex:1;min-height:70px;font-size:11px;text-align:left}
+#welcome .welcome-actions small{display:block;font:14px/1.3 var(--mono);margin-top:3px}
+.orb{display:block;width:30px;aspect-ratio:1;flex:none;background:linear-gradient(160deg,#fff1ad 25%,#ffbb69 25% 45%,#e27f56 45% 62%,#b74c58 62%);box-shadow:inset -5px -4px #53294866;clip-path:polygon(30% 0,70% 0,70% 10%,90% 10%,90% 30%,100% 30%,100% 70%,90% 70%,90% 90%,70% 90%,70% 100%,30% 100%,30% 90%,10% 90%,10% 70%,0 70%,0 30%,10% 30%,10% 10%,30% 10%)}
+.orb.earth{background:radial-gradient(ellipse at 25% 30%,#80dda4 0 22%,transparent 23%),radial-gradient(ellipse at 70% 80%,#75c391 0 26%,transparent 27%),linear-gradient(#d5f7ff 14%,#438ada 15% 84%,white 85%)}
+#welcome .empty-saves{margin:auto;max-width:240px;text-align:center;line-height:1.8;color:#95aec7;font-size:14px}
+#welcome .save-row{background:#142941;gap:6px;border:1px solid #385574;padding:5px;min-height:54px}
+#welcome .load-save{font:15px var(--mono);min-height:40px}
+#welcome .load-save:hover{color:#a1ffe2}
+#welcome .generation-foot{padding-top:6px;margin:4px 0 0;border-top:1px solid #2d4866;flex-wrap:wrap;gap:0}
+#welcome .generation-foot button{font-size:8px}
+#welcome .generation-editor .generation-error{color:#9ddcc2!important}
+#welcome .generation-editor:has(.invalid) .generation-error{color:#ffaf94!important}
+#welcome .generation-column:has(#generationEditor:not([hidden])){padding:8px}
+.platform-picker{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 0}
+.preset-button{min-height:42px;min-width:90px;font:9px var(--pixel);flex:1}
+.platform-picker output{flex-basis:100%;color:#acccdf;font:14px/1.45 var(--mono)}
+#modal .settings-tab[aria-selected=true]{border-color:#86ebd6;background:#173f49;color:#b2ffe7}
+@container game (max-height:600px) or (max-width:870px){
+  #welcome .main-menu-stage{gap:12px;padding:0}
+  #welcome .main-menu-actions{width:min(284px,90%);gap:8px}
+  #welcome .menu-choice{min-height:42px;font-size:10px}
+  #welcome .generation-stage{padding:8px;gap:6px}
+  #welcome .generation-top{min-height:32px;padding-bottom:2px}
+  #welcome .generation-back{min-height:32px}
+  #welcome .generation-top .eyebrow{font-size:9px}
+  #welcome .generation-columns{gap:8px}
+  #welcome .generation-column,#welcome .voyages-column{padding:10px}
+  #welcome .saved-heading,.creation-heading{font-size:9px;margin-bottom:10px}
+  #welcome .create-row{gap:4px;margin-bottom:3px}
+  #welcome .create-row input{height:36px}
+  #welcome .create-row label,#welcome .launch-title{font-size:8px}
+  #welcome .universe-mode-row{margin:0;min-height:38px;gap:4px}
+  #welcome .scientific-check{font-size:8px}
+  #welcome .science-help,#welcome .custom-warning{font-size:11px;margin-bottom:1px}
+  #welcome .welcome-actions .button{min-height:50px;font-size:9px;gap:8px}
+  #welcome .welcome-actions small{font-size:12px}
+  #welcome .orb{width:24px}
+  #welcome .launch-title{margin-bottom:4px}
+  #welcome .save-row small{display:none}
+  #welcome .generation-column:has(#generationEditor:not([hidden])){padding:4px}
+}
+@container game (max-height:355px) or (max-width:650px){
+  #welcome .science-help,#welcome .launch-title,#welcome .creation-heading{display:none}
+  #welcome .generation-column,#welcome .voyages-column{padding:5px}
+  #welcome .generation-columns{grid-template-columns:minmax(0,1.65fr) minmax(135px,1fr)}
+  #welcome .menu-choice{min-height:36px}
+  #welcome .hero-logo{width:56%}
+  #welcome .orb{display:none}
+  #welcome .welcome-actions .button{font-size:8px}
+}
+@container game (max-height:300px){
+  #welcome .generation-column{overflow-y:auto}
+  #welcome #generationFields{min-height:230px}
+  #welcome .inline-editor{min-height:235px}
+}
+/* Keep the brand font for headings and use a text face for values and hints. */
+#welcome,.platform-picker{--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+#welcome .generation-back,#welcome .generation-foot button,#welcome .scientific-defaults summary{font-size:11px}
+#welcome .generation-editor :is(.rarity-row,.generation-error),#welcome .scientific-value,#welcome .scientific-value strong{font-size:13px}
+#welcome .generation-editor .editor-actions button{font-size:10px}
+#welcome .creation-heading,#welcome .saved-heading{font-size:15px}
+#welcome .menu-choice{font-size:16px}
+#welcome .menu-choice:disabled{font-size:12px}
+#welcome .scientific-check,#welcome .create-row label,#welcome .launch-title{font-size:12px}
+#welcome .welcome-actions .button{font-size:14px}
+#welcome .generation-stage:has(details[open]) .launch-title{display:none}
+#welcome .generation-stage:has(details[open]) .welcome-actions{margin-top:4px}
+#welcome .generation-stage:has(details[open]) .welcome-actions .button{min-height:38px}
+#welcome .generation-stage:has(details[open]) .welcome-actions small{display:none}
+@container game (max-width:750px) or (max-height:450px){
+  #welcome .generation-editor .editor-actions button{font-size:8px}
+  #welcome .creation-heading,#welcome .saved-heading{font-size:12px}
+  #welcome .scientific-check,#welcome .create-row label,#welcome .launch-title{font-size:10px}
+  #welcome .welcome-actions .button{font-size:11px}
+}
+#welcome .empty-saves{font:14px/1.65 var(--mono);max-width:235px}
+#welcome .main-menu-version{font:12px var(--mono)}
+#welcome .menu-choice-primary:before{width:10px;height:14px;top:calc(50% - 7px);box-shadow:none;clip-path:polygon(0 0,100% 50%,0 100%)}
+#welcome .generation-stage .scientific-check input:checked{background:var(--cyan);box-shadow:none}
+#welcome .scientific-check input:checked:after{content:'';display:block;width:12px;height:6px;transform:translate(4px,5px) rotate(-45deg);border:solid #0d3941;border-width:0 0 3px 3px}
+#welcome .generation-stage .generation-foot button{min-height:38px}
+#modal .settings-tab{font-size:10px}
+#modal .preset-button{font-size:12px}
+@container game (max-width:710px){#modal .settings-tab{font-size:8px}}

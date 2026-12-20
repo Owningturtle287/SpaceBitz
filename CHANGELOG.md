@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.13.0 — Voyage menus and platform presets
+- Added a pixel-art sky, stepped buttons and separate panels for new and saved voyages. Start on Earth or in a generated system, inspect scientific frequencies or turn off Scientific Mode to edit rarities.
+- Added Mobile, Desktop and Auto in Settings. Mobile selects touch controls, 2× rendering and balanced terrain. Desktop selects keyboard and mouse, automatic resolution and fine terrain. View settings remain adjustable.
+- Added desktop shortcuts for Center (C), Follow (F), Terminal (T) and Log (L). Modified shortcuts no longer trigger movement. Opening the voyage screen on mobile keeps the keyboard closed until you tap a field.
+- Fixed the arrival message when walking to a surface sample.
+
 ## 1.12.35 — Head-and-arms scout with shoulder animation
 - Replaced the torso with a head and two softly tapered, fingerless arms. Added distinct front, sleeping, alert and glance sprites, flat sleeping eyes and frame-based gestures that rotate each rigid arm from its shoulder only.
 - Reserved space for the full sleeping outline so breathing moves the head without trimming its top pixels. Kept the head pixel scale identical when the terminal opens or closes, with viewport-based sizing and the existing camera clearance.

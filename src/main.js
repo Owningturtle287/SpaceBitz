@@ -1,3 +1,5 @@
+import {mountMenuSky} from './ui/menu-sky.js';
+import {platformMode,applyPreset,gameKey} from './core/platform.js';
 import {viewport,refreshViewport,watchViewport,gamePoint,gameRect,enterLandscape} from './core/viewport.js';
 import {createCameraLayout,cameraAreas} from './ui/camera-layout.js';
 import {createTerminalCompanion} from './ui/terminal-companion.js';
@@ -40,6 +42,8 @@ import {createEdgeScrollbar} from './ui/edge-scrollbar.js';
 import {createLogPreview} from './journal/log-preview.js';
 
 const $ = id => document.getElementById(id);
+mountMenuSky($('menuSky'));
+const activePlatform=()=>platformMode(settings.controls,matchMedia('(pointer:coarse)').matches);
 const canvas = $('sky');
 const ctx = canvas.getContext('2d', canvasContextOptions(navigator.userAgent));
 refreshViewport();
@@ -267,7 +271,7 @@ function create(sol=false) {
 }
 async function renderSaves() {
   const serial=++saveListSerial,list=$('savedGames'),saves=await loadSaves();if(serial!==saveListSerial)return;list.replaceChildren();
-  if(!saves.length){const el=document.createElement('div');el.className='empty-saves';el.textContent='No voyages saved yet.';list.append(el);return;}
+  if(!saves.length){const el=document.createElement('div');el.className='empty-saves';el.textContent='Your voyages will appear here after you start exploring.';list.append(el);return;}
   for(const save of saves){
     const row=document.createElement('div');row.className='save-row';row.dataset.voyageId=save.id;
     const play=document.createElement('button');play.className='load-save';
@@ -299,13 +303,22 @@ function showMenuStage(stage='main'){
   const mainStage=$('mainMenuStage'),generationStage=$('universeMenuStage');
   const generation=stage==='generation';
   mainStage.hidden=generation;generationStage.hidden=!generation;
-  if(generation){renderSaves();setTimeout(()=>$('universeName')?.focus(),0);}
+  $('welcome').setAttribute('aria-labelledby',generation?'voyageTitle':'welcomeTitle');
+  $('menuTerminal').hidden=true;
+  if(generation){
+    renderSaves();
+    if(activePlatform()==='desktop')$('universeName').focus({preventScroll:true});
+  }
   else {setTimeout(()=>$('startGame')?.focus(),0);applyPendingUpdate();}
 }
 renderSaves();
 $('startGame').onclick=()=>showMenuStage('generation');
-$('backToMain').onclick=()=>showMenuStage('main');
-$('multiplayerGame').onclick=()=>notify('Multiplayer is coming in a future update.');
+$('backToMain').onclick=()=>{
+  if(!$('generationEditor').hidden){$('generationEditor').querySelector('.editor-actions button:last-child').click();return;}
+  if($('scientificDefaults').open){$('scientificDefaults').open=false;return;}
+  showMenuStage('main');
+};
+
 function updateUniverseMode(){
   $('scientificMode').checked=universePreset.scientific;
   $('generationOptions').hidden=universePreset.scientific;
@@ -839,7 +852,25 @@ function openSettings(){
     return values;
   })();
 
-  heading('Audio & sky');
+  heading('Setup & audio');
+  const picker=document.createElement('div'),description=document.createElement('output');
+  picker.className='platform-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','Platform mode');
+  const refreshPreset=()=>{
+    for(const b of picker.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===settings.controls));
+    description.textContent=activePlatform()==='touch'?
+      'Mobile · Joystick to move, pinch to zoom, tap to select. Preset uses 2× and balanced terrain.':
+      'Desktop · WASD or arrows to move, wheel to zoom, Space to act. C center, F follow, T terminal, L log. Preset uses automatic resolution and fine terrain.';
+  };
+  for(const [mode,label] of [['auto','AUTO'],['touch','MOBILE'],['desktop','DESKTOP']]){
+    const button=document.createElement('button');button.type='button';button.className='preset-button';button.dataset.mode=mode;button.textContent=label;
+    button.onclick=()=>{
+      resetInput();applyPreset(settings,mode);terrain.clear();
+      for(const key of ['resolution','pixelSize'])box.querySelector('#setting-'+key).value=settings[key];
+      refreshPreset();saveSettings();applySettings();
+    };
+    picker.append(button);
+  }
+  picker.append(description);refreshPreset();activePanel.append(picker);
   control('music','Soundtrack','checkbox');control('volume','Music volume','range',[0,1,.05]);
   control('starMotion','Moving stars','checkbox');control('twinkle','Star twinkle','checkbox');
 
@@ -859,7 +890,8 @@ function openSettings(){
   control('reducedMotion','Reduce motion','checkbox');
 
   heading('Controls');
-  control('controls','Input mode','select',[['auto','Automatic'],['touch','Touch joystick'],['desktop','Keyboard / mouse']]);
+  const presets=document.createElement('button');presets.className='button subtle';presets.textContent='MOBILE / DESKTOP MODE';
+  presets.onclick=()=>{selectTab(0);picker.querySelector('[aria-pressed=true]').focus();};activePanel.append(presets);
   control('joyX','Joystick position (%)','range',[8,92,1]);control('joyOffset','Control row height offset (px)','range',[-70,120,1]);
   control('centerButton','Center button','select',[['right','Right of joystick'],['above','Above joystick'],['custom','Custom · drag in game'],['hidden','Hidden']]);
   control('cheats','Instant travel','checkbox');
@@ -948,7 +980,7 @@ function update(dt,clockDt=dt) {
         if(isWaypoint){p.x=destination.x;p.y=destination.y;state.waypoint=null;}
         if(state.scene==='system'&&!isWaypoint){const b=findBody(state.autopilot.id);if(b){const center=bodyPosition(b,state.save.days,state.system);state.followBody={id:b.id,x:p.x-center.x,y:p.y-center.y};}}
         state.autopilot=null;
-        updateUI();notify(isStellar?'Holding position near star':isWaypoint?'Coordinate reached':state.scene==='chart'?'Star reached · enter the system':state.scene==='surface'?'Lander reached':'Orbit achieved · station keeping active');
+        updateUI();notify(isStellar?'Holding position near star':isWaypoint?'Coordinate reached':state.scene==='chart'?'Star reached · enter the system':state.scene==='surface'?(state.selected?.kind==='sample'?'Sample reached · ready to collect':'Lander reached'):'Orbit achieved · station keeping active');
       }
     }else state.autopilot=null;
   }else if(state.scene==='system'&&state.followBody){
@@ -1365,7 +1397,7 @@ canvas.addEventListener('wheel',e=>{if(!state.save)return;e.preventDefault();zoo
 window.addEventListener('keydown',e=>{
   if(state.landscapeBlocked)return;
   if(state.journalOpen)return;
-  if(e.key==='Escape'){if($('modal').classList.contains('visible'))closeModal();else if(state.autopilot||state.warpUntil||state.waypoint||state.selected){cancelTarget();}else if(!$('universeMenuStage').hidden&&!state.save)showMenuStage('main');return;}
+  if(e.key==='Escape'){if($('modal').classList.contains('visible'))closeModal();else if(state.autopilot||state.warpUntil||state.waypoint||state.selected){cancelTarget();}else if(!$('universeMenuStage').hidden&&!state.save)$('backToMain').click();return;}
   if($('modal').classList.contains('visible')){
     if(e.key==='Tab'){
       const focusable=[...$('modal').querySelectorAll('button,input,select,a[href],summary')].filter(el=>!el.disabled&&!el.hidden&&el.getClientRects().length);
@@ -1374,9 +1406,12 @@ window.addEventListener('keydown',e=>{
       else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}
     }return;
   }
-  if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)||document.activeElement?.isContentEditable||document.activeElement?.closest('#terminalKeyboard'))return;
   if(!state.save)return;
-  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  const k=gameKey(e,activePlatform());if(!k)return;
+  if(document.activeElement===flightSpeed&&!k.startsWith('Arrow'))flightSpeed.blur();
+  if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)||document.activeElement?.isContentEditable||document.activeElement?.closest('#terminalKeyboard'))return;
+  const shortcut={c:'homeButton',f:'followShipButton',t:'terminalButton',l:'journalButton'}[k];
+  if(shortcut){e.preventDefault();if(!e.repeat)$(shortcut).click();return;}
   if(k===' '&&['BUTTON','A'].includes(document.activeElement?.tagName))return;
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d',' ','+','-','='].includes(k))e.preventDefault();
   if(k==='+'||k==='=')zoom(1.2);else if(k==='-')zoom(1/1.2);else if(k===' '){if(!e.repeat)primary();}

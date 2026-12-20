@@ -23,6 +23,7 @@ export function registerAppWorker({serviceWorker,url='./sw.js',isSafe,reload,onR
   });
   const observed=new WeakSet();
   const register=()=>serviceWorker.register(url).then(registration=>{
+    if(!registration)return null;
     const observe=worker=>{
       if(!worker||observed.has(worker))return;observed.add(worker);
       let installed=['installed','activating','activated'].includes(worker.state);

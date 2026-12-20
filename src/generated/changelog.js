@@ -1,6 +1,15 @@
 // Generated from CHANGELOG.md by npm run release:sync.
 export const CHANGELOG=[
   {
+    "version": "1.13.0",
+    "items": [
+      "Added a pixel-art sky, stepped buttons and separate panels for new and saved voyages. Start on Earth or in a generated system, inspect scientific frequencies or turn off Scientific Mode to edit rarities.",
+      "Added Mobile, Desktop and Auto in Settings. Mobile selects touch controls, 2× rendering and balanced terrain. Desktop selects keyboard and mouse, automatic resolution and fine terrain. View settings remain adjustable.",
+      "Added desktop shortcuts for Center (C), Follow (F), Terminal (T) and Log (L). Modified shortcuts no longer trigger movement. Opening the voyage screen on mobile keeps the keyboard closed until you tap a field.",
+      "Fixed the arrival message when walking to a surface sample."
+    ]
+  },
+  {
     "version": "1.12.35",
     "items": [
       "Replaced the torso with a head and two softly tapered, fingerless arms. Added distinct front, sleeping, alert and glance sprites, flat sleeping eyes and frame-based gestures that rotate each rigid arm from its shoulder only.",
