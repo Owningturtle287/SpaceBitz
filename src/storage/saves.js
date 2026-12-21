@@ -1,3 +1,4 @@
+import {validWalk} from '../surface/globe.js';
 import {makeSystem,bodyPosition,visualRadius,currentDays} from '../universe/model.js';
 import {checkedGeneration} from '../universe/universe.js';
 import {restoreLogEntry} from '../journal/voyage-log.js';
@@ -34,6 +35,8 @@ export function importVoyage(raw,id,now=Date.now()){
     if(!['system','surface','chart'].includes(raw.scene))throw Error('Invalid saved scene.');
     const bodies=system.planets.flatMap(p=>[p,...p.moons]);
     if(raw.scene==='surface'&&!bodies.find(b=>b.id===raw.landed)?.solid)throw Error('The saved landing world is not available.');
+    const walk=validWalk(raw.walk);
+    if(raw.scene==='surface'&&walk?.id===raw.landed)common.walk=walk;
     let station;
     if(raw.station){
       if(raw.station.system!==currentSystem||![...bodies,...(system.stars||[system.star])].some(b=>b.id===raw.station.id))throw Error('Invalid saved station keeping target.');

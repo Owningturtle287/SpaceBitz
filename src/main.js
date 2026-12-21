@@ -14,7 +14,7 @@ import {rarityPages} from './ui/rarity-ui.js';
 import {paintBrownAtmosphere,paintBrownGlow,paintCompact} from './rendering/substellar.js';
 import {chartStyle,paintHomeMarker,paintPixelFrame} from './rendering/presentation.js';
 import {DEFAULT_SETTINGS,normalizeSettings} from './core/settings.js';
-import {TerrainRenderer} from './rendering/terrain.js';
+import {surfaceMode} from './surface/walk.js';
 import {paintShip,paintAstronaut} from './rendering/sprites.js';
 import {updateMotion,navigationTarget} from './flight/motion.js';
 import {celestialSprite} from './rendering/celestial.js';
@@ -57,7 +57,7 @@ try{const stored=readJSON(GENERATION_KEY,null);if(stored){customPreset=checkedGe
 const settings = normalizeSettings({
   reducedMotion:window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   ...readJSON(SETTINGS_KEY,{})});
-const terrain=new TerrainRenderer();
+
 const musicAudio=$('soundtrackAudio');
 const music=createMusicController(musicAudio,settings,document);
 const {beginMusic,stopMusic,applyMusicSetting}=music;
@@ -68,6 +68,7 @@ const state = {save:null, system:null, scene:'menu', selected:null, camera:{x:0,
   panUntil:0, centerZoom:null, centerReady:false, followShip:false, followPanRemaining:0, autopilot:null, keys:new Set(), joy:{x:0,y:0}, stars:[], width:0,height:0,dpr:1,
   last:performance.now(), lastUI:0, elapsed:0, fps:60,
   waypoint:null,coordinateTap:null,warpUntil:0,flightContext:0,stellarSeconds:0,focusBody:null,shipMotion:{heading:-Math.PI/2,thrust:0},actorMotion:{direction:'down',steps:0},followBody:null};
+const terrain=surfaceMode({state,settings,$,findBody,launch,notify,persist,gamePoint,activePlatform});
 const companion=createTerminalCompanion({state,settings,$});
 const {showDetails,toggleTerminal,buildTerminal,clearTerminal,pauseTerminalOutput,releaseTerminalQueue,selectedSummary,setTerminalKeyboard,appendTerminalEntry,applyTerminalSize,scheduleTerminalLayout,layoutTerminalDock,layoutDashboard,onDashboard,focusSelected,updateTerminal,positionContext}=createTerminalDevice({state,settings,$,onCompanionEvent:kind=>companion.react(kind),chartSystem,select,updateUI,closeSystemChart,closeJournal,recordLog:entry=>{if(state.save){if(entry.kind==='object')recordObject(state.save,entry);else recordAction(state.save,entry.text);}},resetInput,saveSettings,applyCenterButtonLayout,screen:(x,y)=>screen(x,y)});
 const journal=createLogDevice({state,settings,$,formatDate:days=>formatGameDate(new Date(EPOCH+days*DAY_MS),true),resetInput,saveSettings,updateUI,closeSystemChart,setTerminalKeyboard,pauseTerminalOutput,
@@ -111,7 +112,7 @@ function applyCenterButtonLayout(){
 }
 function applySettings(){
   applyInterfaceFonts(settings);journal.applySize();
-  document.body.dataset.controls=settings.controls;
+  document.body.dataset.controls=activePlatform();
   document.body.dataset.reducedMotion=String(settings.reducedMotion);
   document.documentElement.style.setProperty('--joy-x',settings.joyX+'%');
   document.documentElement.style.setProperty('--joy-offset',settings.joyOffset+'px');
@@ -431,7 +432,7 @@ function markDiscovery(body) {
   recordEvent(state.save,{name:body.name,action:'First landing',visual:{system:state.system.seed,id:body.id,kind:body.kind}});
   notify(`First landing on ${body.name} · added to logbook`,{log:false});persist();
 }
-function changeLayer(scene){releaseTerminalQueue();pauseTerminalOutput();resetFlightContext(state,scene);resetInput();}
+function changeLayer(scene){terrain.clear();releaseTerminalQueue();pauseTerminalOutput();resetFlightContext(state,scene);resetInput();}
 function enterChart() {changeLayer('chart');
   const star=currentStar();state.selected=star;
   state.save.chart={x:star.x+38,y:star.y+30};
@@ -453,10 +454,10 @@ function enterSurface(body) {
   changeLayer('surface');
   state.followBody=null;state.actorMotion={direction:'down',steps:0};
   state.selected=null;state.save.landed=body.id;
-  state.save.surface={x:50,y:35};state.camera={...state.save.surface};state.zoom=1.3;
+  delete state.save.walk;state.save.surface={x:50,y:35};terrain.start();state.camera={...state.save.surface};state.zoom=1.3;
   state.autopilot=null;markDiscovery(body);persist();updateUI();
 }
-function launch() {changeLayer('system');
+function launch() {delete state.save.walk;changeLayer('system');
   state.shipMotion={heading:-Math.PI/2,thrust:0};state.followBody=null;
   const body=findBody(state.save.landed);
   if(body){const p=bodyPosition(body,state.save.days,state.system);
@@ -465,37 +466,14 @@ function launch() {changeLayer('system');
   state.camera={...state.save.ship};state.selected=body||null;state.zoom=.95;
   keepStationNearShip();notify('Launch complete. The stars are yours.');persist();updateUI();
 }
-function surfaceSamples() {
-  const body=findBody(state.save.landed);const r=rng('samples:'+body?.id);
-  if(state.sampleBody===body.id)return state.samples;
-  const sample=terrain.sampler(body),items=[];
-  for(let i=0;i<12;i++){
-    let x,y;
-    for(let attempt=0;attempt<40;attempt++){x=(r()-.5)*1450;y=(r()-.5)*1450;if(!sample(x,y).water)break;}
-    items.push({id:`${body.id}:sample${i}`,x,y});
-  }
-  state.sampleBody=body.id;state.samples=items;return items;
-}
-function nearestSample() {
-  if(state.scene!=='surface')return null;
-  return surfaceSamples().filter(s=>!state.save.discoveries.includes(s.id))
-    .sort((a,b)=>Math.hypot(a.x-state.save.surface.x,a.y-state.save.surface.y)-Math.hypot(b.x-state.save.surface.x,b.y-state.save.surface.y))[0]||null;
-}
 function primary() {
+  if(state.scene==='surface')return terrain.use();
   if(!state.save||state.autopilot||state.warpUntil)return;
   state.centerZoom=null;state.centerReady=false;state.panUntil=Infinity;state.focusBody=null;
   if(state.waypoint){
     state.panUntil=0;state.followBody=null;
     state.autopilot={type:'waypoint',x:state.waypoint.x,y:state.waypoint.y};
     notify((state.scene==='system'?'Hyperdrive · ':'Course set · ')+formatCoordinates(state.waypoint,state.scene));updateUI();return;
-  }
-  if(state.scene==='surface'){
-    const sample=state.selected?.kind==='sample'?state.selected:nearestSample();const d=sample?Math.hypot(sample.x-state.save.surface.x,sample.y-state.save.surface.y):Infinity;
-    if(state.selected?.kind==='sample'&&d<SURFACE_UNIT){
-      const collected=collectSample(state.save,sample,findBody(state.save.landed)?.name||'World');
-      cancelTarget();if(collected){notify('Sample secured · added to logbook',{log:false});persist();}updateUI();return;}
-    if(state.selected?.kind!=='sample'&&Math.hypot(state.save.surface.x,state.save.surface.y)<62){launch();return;}
-    state.autopilot={type:'surface',x:state.selected?.kind==='sample'?state.selected.x:0,y:state.selected?.kind==='sample'?state.selected.y:0};notify(state.selected?.kind==='sample'?'Course set to sample':'Returning to lander');updateUI();return;
   }
   if(state.scene==='system'){
     if(!state.selected){select(state.system.planets[0]||state.system.star);return;}
@@ -686,7 +664,7 @@ function updateUI() {
   document.body.dataset.scene=scene;
   $('placeLabel').textContent=scene==='chart'?'Deep Space':scene==='surface'?findBody(state.save.landed)?.name||'Surface':sys.name;
   const {planets:planetCount,dwarfPlanets:dwarfCount}=bodyCounts(sys);
-  $('hint').textContent=scene==='chart'?'Select a star, then engage Warp Drive.':scene==='surface'?'Double-tap a 1 m square, then use the green travel lever. Collect samples and return to your lander.':`${sys.star.type} STAR · ${planetCount} PLANETS${dwarfCount?` · ${dwarfCount} DWARF PLANET${dwarfCount===1?'':'S'}`:''}`;
+  $('hint').textContent=scene==='chart'?'Select a star, then engage Warp Drive.':scene==='surface'?'Walk to crystals to collect them. Face your ship using the compass and launch nearby.':`${sys.star.type} STAR · ${planetCount} PLANETS${dwarfCount?` · ${dwarfCount} DWARF PLANET${dwarfCount===1?'':'S'}`:''}`;
   $('zoneLegend').hidden=scene!=='system';$('zoneToggle').textContent=settings.zone?'ON':'OFF';$('zoneToggle').setAttribute('aria-pressed',String(settings.zone));
   const list=$('bodyList'),listKey=`${scene}:${sys.seed}:${sel?.id||''}`;
   if(state.listKey!==listKey){
@@ -704,10 +682,7 @@ function updateUI() {
   let title='',action='SELECT',details=false;
   if(scene==='surface'){
     const body=findBody(state.save.landed);
-    const landerNear=Math.hypot(state.save.surface.x,state.save.surface.y)<62;
     title=sel?.name||body?.name||'Surface';
-    const sampleNear=sel?.kind==='sample'&&Math.hypot(sel.x-posSurface().x,sel.y-posSurface().y)<SURFACE_UNIT;
-    action=sel?.kind==='sample'?(sampleNear?'COLLECT SAMPLE':'GO HERE'):landerNear?'LAUNCH':'RETURN';
   } else if(scene==='chart'){
     title=sel?starName(sel.seed):'';
     const distance=sel?Math.hypot(sel.x-state.save.chart.x,sel.y-state.save.chart.y):0;
@@ -776,6 +751,7 @@ function updateUI() {
   $('telemetry').hidden=!settings.showCoords&&!settings.showFPS;
   $('clock').hidden=!settings.showClock;
   $('coordsReadout').hidden=!settings.showCoords;$('coordsReadout').textContent=formatCoordinates(pos,scene).replace(' · ','\n');
+  if(scene==='surface')terrain.status();
   $('fpsReadout').hidden=!settings.showFPS;$('fpsReadout').textContent=`${Math.round(state.fps)} FPS`;
   const speedVisible=settings.showSpeed&&scene!=='surface';
   $('speedReadout').hidden=!speedVisible;$('speedReadout').textContent=(scene==='system'?(settings.flightMode==='hyper'?'HYPERSPACE':'ORBIT')+' · ':'')+formatDistance(manualSpeed(scene,settings.flightMode),scene)+'/s';
@@ -858,7 +834,7 @@ function openSettings(){
   const refreshPreset=()=>{
     for(const b of picker.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.mode===settings.controls));
     description.textContent=activePlatform()==='touch'?
-      'Mobile · Joystick to move, pinch to zoom, tap to select. Preset uses 2× and balanced terrain.':
+      'Mobile · On foot, use the stick to move, drag to look, and tap Jump. Push the stick fully to run.':
       'Desktop · WASD or arrows to move, wheel to zoom, Space to act. C center, F follow, T terminal, L log. Preset uses automatic resolution and fine terrain.';
   };
   for(const [mode,label] of [['auto','AUTO'],['touch','MOBILE'],['desktop','DESKTOP']]){
@@ -929,7 +905,7 @@ function openSettings(){
     const saveStatus=document.createElement('output');saveStatus.id='settingsSaveStatus';saveStatus.className='settings-save-status';saveStatus.setAttribute('role','alert');saveStatus.hidden=true;
     const showSaveError=message=>{saveStatus.textContent=message;saveStatus.hidden=false;};
     const save=document.createElement('button');save.className='button subtle';save.textContent='SAVE & MAIN MENU';
-    save.onclick=async()=>{save.disabled=true;try{const exited=await saveBeforeExit(persist,()=>{closeModal();releaseTerminalQueue();resetFlightContext(state);state.scene='menu';state.save=null;resetInput();$('app').hidden=true;$('welcome').classList.add('visible');showMenuStage('main');renderSaves();applyPendingUpdate();});if(!exited)showSaveError(persist.lastError||'Could not save. Export this voyage before leaving.');}finally{save.disabled=false;}};footer.append(save);
+    save.onclick=async()=>{save.disabled=true;try{const exited=await saveBeforeExit(persist,()=>{closeModal();releaseTerminalQueue();resetFlightContext(state);terrain.clear();state.scene='menu';document.body.dataset.scene='menu';state.save=null;resetInput();$('app').hidden=true;$('welcome').classList.add('visible');showMenuStage('main');renderSaves();applyPendingUpdate();});if(!exited)showSaveError(persist.lastError||'Could not save. Export this voyage before leaving.');}finally{save.disabled=false;}};footer.append(save);
     const exportButton=document.createElement('button');exportButton.className='button subtle';exportButton.textContent='EXPORT SAVE';
     exportButton.onclick=async()=>{exportButton.disabled=true;try{await persist();await exportSave();}catch(error){notify(error.message);showSaveError(error.message);}finally{exportButton.disabled=false;}};footer.append(exportButton,saveStatus);
   }
@@ -954,13 +930,17 @@ function update(dt,clockDt=dt) {
     return;
   }
   state.save.days=settings.timeMode==='realtime'?currentDays():advanceDays(state.save.days,clockDt,settings.paused);
+  if(state.scene==='surface'){
+    terrain.step(dt);state.elapsed+=dt;
+    if(state.elapsed>4500){state.elapsed=0;persist();}
+    return;
+  }
   const dx=Number(state.keys.has('ArrowRight')||state.keys.has('d'))-Number(state.keys.has('ArrowLeft')||state.keys.has('a'))+state.joy.x;
   const dy=Number(state.keys.has('ArrowDown')||state.keys.has('s'))-Number(state.keys.has('ArrowUp')||state.keys.has('w'))+state.joy.y;
   const magnitude=Math.hypot(dx,dy), manual=magnitude>.08;
   const p=state.scene==='surface'?state.save.surface:state.scene==='chart'?state.save.chart:state.save.ship;
   const before={...p};
   if(manual){state.waypoint=null;state.focusBody=null;let speed=manualSpeed(state.scene,settings.flightMode);
-    if(state.scene==='surface'&&terrain.sampler(findBody(state.save.landed))(p.x,p.y).water)speed*=.45;
     p.x+=dx/Math.max(1,magnitude)*speed*dt/1000;p.y+=dy/Math.max(1,magnitude)*speed*dt/1000;
     state.autopilot=null;state.followBody=null;state.panUntil=0;
   }else if(state.autopilot){const destination=targetPoint();
@@ -974,7 +954,7 @@ function update(dt,clockDt=dt) {
       const remaining=Math.hypot(destination.x-p.x,destination.y-p.y);
       const isWaypoint=state.autopilot.type==='waypoint',isStellar=state.autopilot.type==='stellar';
       const arrival=isWaypoint||isStellar?0:state.scene==='system'?visualRadius(findBody(state.autopilot.id)?.diameter||10000,findBody(state.autopilot.id)?.kind)+38:state.scene==='chart'?22:state.selected?.kind==='sample'?SURFACE_UNIT*.5:32;
-      const speed=travelSpeed(state.scene,remaining,state.autopilot.drive)*(state.scene==='surface'&&terrain.sampler(findBody(state.save.landed))(p.x,p.y).water?.45:1);
+      const speed=travelSpeed(state.scene,remaining,state.autopilot.drive);
       const arrived=settings.cheats?advanceToArrival(p,destination,arrival,Infinity,1):remaining<=arrival+.2 || (advanceToArrival(p,goal,goal===destination?arrival:0,speed,dt/1000)&&goal===destination);
       if(arrived){
         if(isWaypoint){p.x=destination.x;p.y=destination.y;state.waypoint=null;}
@@ -1287,55 +1267,14 @@ function chartAppearance(seed){
   if(generation){const system=chartSystem(seed);appearance={...system.star,companionColors:system.stars.slice(1).map(s=>s.color)};}
   chartAppearanceCache.set(key,appearance);if(chartAppearanceCache.size>256)chartAppearanceCache.delete(chartAppearanceCache.keys().next().value);return appearance;
 }
-function drawGround(now) {
-  const body=findBody(state.save.landed);if(!body)return;
-  terrain.draw(ctx,body,state.camera,state.zoom,state.width,state.height,settings.pixelSize);
-  drawCoordinateGrid();
-  const cell=110;
-  const hw=state.width/state.zoom/2,hh=state.height/state.zoom/2;
-  // Sparse, independently placed vegetation and rocks. Placement is keyed to
-  // world space, not to the terrain cache or the visible screen.
-  for(let cy=Math.floor((state.camera.y-hh)/cell)-1;cy<=Math.floor((state.camera.y+hh)/cell)+1;cy++)
-    for(let cx=Math.floor((state.camera.x-hw)/cell)-1;cx<=Math.floor((state.camera.x+hw)/cell)+1;cx++){
-      const prop=terrain.prop(body,cx,cy,cell);if(!prop)continue;
-      const p=screen(prop.x,prop.y),z=state.zoom,tree=prop.tree;
-      ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));ctx.scale(z,z);
-      ctx.fillStyle='#0d243447';ctx.fillRect(-5,2,14,4);
-      if(tree){
-        ctx.fillStyle='#4f493b';ctx.fillRect(-2,-2,4,9);
-        ctx.fillStyle='#244c43';ctx.fillRect(-9,-13,18,9);ctx.fillRect(-6,-18,12,17);
-        ctx.fillStyle='#4d8054';ctx.fillRect(-6,-17,9,9);ctx.fillRect(-9,-11,10,5);
-        ctx.fillStyle='#83a868';ctx.fillRect(-4,-16,5,3);
-      }else{
-        const size=prop.size;ctx.fillStyle='#414d53';ctx.fillRect(-size,-size,size*2,size+4);
-        ctx.fillStyle=body.type==='desert'?'#bf9466':'#a5b1b2';ctx.fillRect(-size,-size,size+3,3);
-        ctx.fillStyle=body.type==='desert'?'#86634f':'#687f88';ctx.fillRect(-size+2,-size+3,size*2-2,size-1);
-      }
-      ctx.restore();
-    }
-  const lander=screen(0,0);paintShip(ctx,lander.x,lander.y,{},now,LANDER_SIZE,true,state.zoom);
-  const astronaut=screen(state.save.surface.x,state.save.surface.y);
-  paintAstronaut(ctx,astronaut.x,astronaut.y,state.actorMotion,state.zoom);
-  const sunlight=Math.cos(rotationAngle(body,state.save.days)-(body.phase||0));
-  ctx.fillStyle=`rgba(6,16,44,${.08+(1-sunlight)*.18})`;ctx.fillRect(0,0,state.width,state.height);
-  for(const sample of surfaceSamples()){
-    if(state.save.discoveries.includes(sample.id))continue;const p=screen(sample.x,sample.y);
-    if(p.x<0||p.x>state.width||p.y<0||p.y>state.height)continue;
-    const pulse=settings.reducedMotion?1:.8+.2*Math.sin(now*.004+hash(sample.id));
-    ctx.save();ctx.translate(Math.round(p.x),Math.round(p.y));ctx.scale(state.zoom,state.zoom);ctx.globalAlpha=pulse;
-    ctx.shadowColor='#60e9cd';ctx.shadowBlur=12;
-    ctx.fillStyle='#377e9a';ctx.fillRect(-5,-3,10,8);ctx.fillStyle='#6cddc8';ctx.fillRect(-3,-8,6,13);
-    ctx.fillStyle='#d6ffe1';ctx.fillRect(-2,-6,2,7);ctx.restore();
-  }
-  paintLocator(ctx,lander.x,lander.y,LANDER_SIZE*state.zoom,state.width,state.height);
-}
+function drawGround(now){terrain.render(now);}
 function frame(now) {
   const realDt=Math.max(0,now-state.last),dt=Math.min(100,realDt);state.last=now;
   if(realDt>0)state.fps+=(1000/realDt-state.fps)*.06;
   if(settings.resolution==='auto'&&state.dpr!==Math.min(window.devicePixelRatio||1,2))fit();
   if(!document.hidden&&!state.landscapeBlocked){
     if(state.save){update(dt,realDt);if(!$('modal').classList.contains('visible')&&!settings.reducedMotion)state.stellarSeconds+=dt/1000;}
-    backdrop(now);ctx.save();
+    if(state.scene!=='surface')backdrop(now);ctx.save();
     try{
       if(state.scene==='system')drawSystem(now);
       else if(state.scene==='chart')drawChart(now);
@@ -1382,7 +1321,7 @@ function pick(e){if(onDashboard(gamePoint(e).x,gamePoint(e).y))return;const rect
     const match=nearbyStars().map(star=>{const p=screen(star.x,star.y);return {star,d:Math.hypot(x-p.x,y-p.y)};})
       .filter(v=>v.d<26).sort((a,b)=>a.d-b.d)[0];if(match){select(match.star);return;}
   }
-  if(state.scene==='surface'){const lander=screen(0,0);if(Math.hypot(x-lander.x,y-lander.y)<32*state.zoom){select({id:'lander',kind:'lander',name:'Lander',x:0,y:0});return;}for(const sample of surfaceSamples()){if(state.save.discoveries.includes(sample.id))continue;const p=screen(sample.x,sample.y);if(Math.hypot(x-p.x,y-p.y)<Math.max(15,10*state.zoom)){select({...sample,kind:'sample',name:'Surface sample'});return;}}}
+  if(state.scene==='surface')return;
   const cell=gridCell(world(x,y),state.scene);
   if(state.scene==='system'&&systemStars().some(s=>{const pos=bodyPosition(s,state.save.days,state.system);return Math.hypot(cell.x-pos.x,cell.y-pos.y)<visualRadius(s.diameter)+24;})){notify('Choose a coordinate outside the stars.');return;}
   const tap={x,y,scene:state.scene,time:performance.now()},confirmed=isCoordinateDoubleTap(state.coordinateTap,tap);
@@ -1422,6 +1361,7 @@ window.addEventListener('blur',resetInput);
 document.addEventListener('focusin',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable)resetInput();});
 const joy=$('joystick'),stick=$('stick');let joyPointer=null;
 function resetInput(){
+  terrain.reset();
   state.keys.clear();state.joy={x:0,y:0};joyPointer=null;stick.style.setProperty('--jx','0px');stick.style.setProperty('--jy','0px');
   for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);
   pointers.clear();gesture=null;state.pinch=null;state.coordinateTap=null;

@@ -179,27 +179,32 @@ async function checkCoordinates(page){
   });
   await page.mouse.click(empty.x,empty.y);assert.equal(await picked(),false);await page.mouse.click(empty.x,empty.y);assert.equal(await picked(),true,'Deep Space did not accept double tap');
   await page.evaluate(()=>{const g=window.__game;g.cancelTarget();g.enterSurface(g.state.system.planets.find(p=>p.name==='Earth'));g.cancelTarget();g.state.camera={x:1e7,y:1e7};g.updateUI();});await page.waitForTimeout(350);
-  await page.mouse.click(350,160);assert.equal(await picked(),false,'Surface selected after one tap');await page.mouse.click(350,160);assert.equal(await picked(),true,'Surface coordinate did not accept two taps');
+  await page.mouse.click(350,160);assert.equal(await picked(),false,'Surface selected after one tap');await page.mouse.click(350,160);assert.equal(await picked(),false,'Surface created a travel waypoint');
   await page.evaluate(()=>window.__game.cancelTarget());
   return {frame,doubleTapBothSpaceLayers:true,dashboardBlocksPicking:true};
 }
 
 async function checkSurfaces(page,settle){
-  // Coordinates are framed only after confirmation on both kinds of solid surface.
   const surfaces=[];
-  for(const bodyName of ['Earth','Moon']){
-    await page.evaluate(bodyName=>{const g=window.__game,body=[...g.state.system.planets,...g.state.system.planets.flatMap(p=>p.moons||[])].find(b=>b.name===bodyName);if(!body)throw Error('Missing surface fixture '+bodyName);g.enterSurface(body);g.cancelTarget();g.state.camera={x:1e7,y:1e7};g.state.zoom=1;g.updateUI();},bodyName);await settle();
-    await page.touchscreen.tap(350,160);assert.equal(await page.evaluate(()=>Boolean(window.__game.state.waypoint)),false,'One '+bodyName+' surface tap selected travel');
-    const strokes=await page.evaluate(()=>{const g=window.__game,ctx=document.getElementById('sky').getContext('2d'),stroke=ctx.stroke;let count=0;ctx.stroke=(...args)=>{count++;return stroke.apply(ctx,args);};try{g.drawCoordinateGrid();}finally{ctx.stroke=stroke;}return count;});assert.equal(strokes,0,'Unconfirmed surface showed a selection frame');
-    await page.touchscreen.tap(350,160);assert.equal(await page.evaluate(()=>Boolean(window.__game.state.waypoint)),true);await settle();
-    assert.equal(await page.locator('#travelControls').isVisible(),true);assert.equal(await page.locator('#contextActions').isVisible(),false);assert.equal(await page.locator('#primaryAction').getAttribute('aria-label'),'Go Here');
-    await page.locator('#primaryAction').click();await settle();
-    const active=await page.evaluate(()=>{const g=window.__game,m=new DOMMatrix(getComputedStyle(document.querySelector('.travel-handle')).transform);return {type:g.state.autopilot?.type,x:m.m41,y:m.m42,busy:document.getElementById('primaryAction').getAttribute('aria-busy')};});
-    assert.ok(active.type==='waypoint'&&active.x===0&&active.y<0&&active.busy==='true',JSON.stringify(active));
-    await page.locator('#cancelTravel').click();assert.equal(await page.evaluate(()=>Boolean(window.__game.state.waypoint||window.__game.state.autopilot)),false);assert.equal(await page.locator('#travelControls').isVisible(),false);
-    surfaces.push({bodyName,active});
+  for(const name of ['Earth','Moon']){
+    await page.evaluate(name=>{
+      const g=window.__game,p=g.state.system.planets.find(p=>p.name==='Earth');
+      g.enterSurface(name==='Earth'?p:p.moons[0]);g.drawGround(0);
+    },name);await settle();
+    await page.touchscreen.tap(350,160);await page.touchscreen.tap(350,160);
+    assert.equal(await page.locator('#travelControls').isVisible(),false);
+    assert.equal(await page.evaluate(()=>Boolean(window.__game.state.waypoint)),false);
+    await page.locator('#sight').tap();
+    assert.equal(await page.evaluate(()=>window.__game.terrain.actor.first),true);
+    await page.locator('#jump').tap();
+    const moved=await page.evaluate(()=>{
+      const g=window.__game,a=g.terrain.actor,old=a.z;
+      g.state.joy={x:0,y:-1};g.update(80,0);g.state.joy={x:0,y:0};
+      return a.z<old&&a.y>a.floor;
+    });
+    assert.ok(moved,'joystick jump on '+name);surfaces.push(name);
   }
-  await page.evaluate(()=>{const g=window.__game;g.settings.reducedMotion=true;g.applySettings();g.state.waypoint={x:1e7+100,y:1e7+100};g.updateUI();});await settle();
+  await page.evaluate(()=>{const g=window.__game;g.settings.reducedMotion=true;g.applySettings();g.launch();});await settle();
   const reduced=await page.locator('.travel-controls').evaluate(e=>getComputedStyle(e).transitionDuration);assert.equal(reduced,'0s');
   await page.evaluate(()=>window.__game.cancelTarget());
   return {surfaces,reduced};

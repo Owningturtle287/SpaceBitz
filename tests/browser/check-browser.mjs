@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{
   }catch{res.statusCode=404;res.end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const browser=await ({chromium,webkit}[engine]).launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH&&engine==='chromium'?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--no-zygote','--single-process','--disable-gpu']}: {})});
+const browser=await ({chromium,webkit}[engine]).launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH&&engine==='chromium'?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']}: {})});
 try{
   const page=await browser.newPage({viewport:{width:844,height:390},deviceScaleFactor:2,hasTouch:true,serviceWorkers:'block'});
   // Desktop headless fullscreen does not emulate phone fullscreen/orientation.
@@ -226,18 +226,12 @@ try{
     if(!document.getElementById('mapButton').hidden||document.getElementById('modeLabel'))throw new Error('Surface still has warp/expedition label');
     g.showDetails(earth);g.updateTerminal(performance.now()+9000);const info=document.getElementById('terminalOutput');
     for(const fact of ['12,742 km','365.256 Earth days','MOON COUNT','ROTATION'])if(!info.textContent.includes(fact))throw new Error('Missing terminal fact '+fact);
-    s.zoom=.65;s.camera={x:999,y:999};document.getElementById('homeButton').click();
-    if(s.camera.x!==999||s.centerZoom?.centerAction!=='pan')throw new Error('Surface Center snapped');
-    g.update(1300,0);if(s.zoom!==.65||s.camera.x!==s.save.surface.x||!s.centerReady)throw new Error('Surface Center changed zoom');
-    document.getElementById('homeButton').click();g.update(650,0);if(!(s.zoom>.65&&s.zoom<2.4))throw new Error('Surface second press has no intermediate zoom');
-    g.update(650,0);if(Math.abs(s.zoom-2.4)>1e-9||s.centerZoom)throw new Error('Surface zoom failed');
-    if(/\d+\.\d+/.test(document.getElementById('coordsReadout').textContent))throw new Error('Fractional coordinates');
-    const c=document.getElementById('sky'),ctx=c.getContext('2d');
-    g.backdrop(1000);g.drawGround(1000);g.drawCoordinateGrid();const off=c.toDataURL();
-    g.settings.showGrid=true;g.backdrop(1000);g.drawGround(1000);g.drawCoordinateGrid();
-    if(c.toDataURL()===off)throw new Error('Grid toggle did not change raster');
-    g.settings.showGrid=false;s.waypoint={x:0,y:0,size:18.6};g.drawCoordinateGrid();
-    s.waypoint=null;g.backdrop(1000);g.drawGround(1000);g.updateUI();
+    g.drawGround(1000);
+    const voxel=document.getElementById('voxel');
+    if(!voxel.dataset.renderer||!voxel.width||!g.terrain.view.cache.size)throw Error('3D view not ready');
+    if(!document.getElementById('coordsReadout').textContent.includes('Z '))throw Error('Missing Z coordinate');
+    if(g.terrain.world.sphere.radius!==6371000)throw Error('Earth scale');
+    if(getComputedStyle(document.getElementById('travelControls')).display!=='none')throw Error('Walking still shows lever');
   });
   await page.screenshot({path:`.qa/${engine}-surface.png`});
   await page.locator('#systemChartToggle').click();
@@ -327,7 +321,7 @@ try{
 
   await page.evaluate(()=>{
     const g=window.__game,s=g.state,saved={landed:s.save.landed,selected:s.selected,scene:s.scene,zoom:s.zoom,camera:{...s.camera},followBody:s.followBody,ship:{...s.save.ship},surface:{...s.save.surface},chart:{...s.save.chart}};
-    for(const scene of ['system','surface','chart'])for(const reduced of [false,true]){
+    for(const scene of ['system','chart'])for(const reduced of [false,true]){
       s.scene=scene;s.selected=null;s.save.landed=scene==='surface'?'sol:Earth':null;g.settings.reducedMotion=reduced;s.zoom=scene==='system'?.00001:.65;s.followBody=null;
       const p=scene==='surface'?s.save.surface:scene==='chart'?s.save.chart:s.save.ship;
       s.camera={x:p.x+100,y:p.y+100};s.autopilot={type:'waypoint',x:p.x,y:p.y};

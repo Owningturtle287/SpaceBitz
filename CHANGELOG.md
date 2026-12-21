@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.0 — A walk on another world
+- Land on a 3D world with one-metre blocks. Each planet and moon uses its catalog diameter. Terrain streams around you on a finite globe, with original 32 × 32 pixel tiles, meadows, ice, sand, stone and water.
+- Use the joystick and drag to look, or use WASD, Shift to run, Space to jump and the mouse to look. Switch perspective with View or V. Use the ship compass to turn home, then tap Launch or press E. Walk near crystals to collect them.
+- New saves remember the surface location and camera. Older surface voyages start beside the new lander. Flight and Deep Space retain their 2D maps.
+
 ## 1.13.0 — Voyage menus and platform presets
 - Added a pixel-art sky, stepped buttons and separate panels for new and saved voyages. Start on Earth or in a generated system, inspect scientific frequencies or turn off Scientific Mode to edit rarities.
 - Added Mobile, Desktop and Auto in Settings. Mobile selects touch controls, 2× rendering and balanced terrain. Desktop selects keyboard and mouse, automatic resolution and fine terrain. View settings remain adjustable.

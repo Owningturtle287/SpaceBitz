@@ -1,0 +1,22 @@
+#voxel,#walkHud{display:none}
+body[data-scene=surface]:has(#app:not([hidden])) #voxel{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+body[data-scene=surface] #walkHud{display:block;pointer-events:none;position:absolute;inset:0;z-index:4;color:#fff4d8;font:600 12px/1.2 monospace}
+body[data-scene=surface] :is(#navigationControls,#travelControls,#keyHints,#contextActions,#dashboardBase,#dashboardResize){display:none!important}
+body[data-scene=surface] #app #joystick{width:106px;height:106px;bottom:calc(var(--safe-bottom,0px) + 14px);left:max(18px,var(--safe-left,0px));border-radius:50%;background:#12253873;box-shadow:inset 0 0 0 2px #cdf3fb91,0 3px 0 #12253588}
+body[data-scene=surface] #joystick::before{inset:14px}
+body[data-scene=surface] #stick{border-radius:50%;clip-path:none}
+#walkHud button{position:absolute;pointer-events:auto;background:#173249df;color:#e2f5ef;box-shadow:inset 0 2px #598097,inset 0 -3px #071828,0 2px 0 #07182866;border:1px solid #132834;min-height:42px;padding:0 14px;letter-spacing:.05em;border-radius:7px;font:bold 12px/1.2 monospace;touch-action:none;cursor:pointer}
+#walkHud button:active{filter:brightness(1.35)}
+#walkHud #jump{right:max(18px,var(--safe-right,0px));bottom:99px;font-size:25px;border-radius:50%;width:67px;height:67px;background:#183843bf}
+#jump small{display:block;font-size:11px}
+body[data-walk-input=desktop] #jump{display:none}
+#sight,#beacon{top:max(9px,var(--safe-top,0px));right:max(12px,var(--safe-right,0px))}
+#walkHud #beacon{right:max(126px,calc(var(--safe-right,0px) + 115px));display:flex;align-items:center;gap:9px;padding:0 12px;background:#12283acd;color:#ffda8c}
+#beacon span{font-size:18px}
+#walkHud #footAction{left:50%;transform:translateX(-50%);bottom:max(25px,calc(var(--safe-bottom,0px) + 12px));background:#ffcc80;color:#332a29;box-shadow:inset 0 3px #ffeeb4,inset 0 -4px #c97e47,0 3px #19263199;min-width:116px;height:46px;font-size:14px}
+#walkHelp,#aim{position:absolute;left:50%;transform:translate(-50%,-50%);white-space:pre;text-shadow:1px 2px #112637}
+#walkHelp{bottom:71px;background:#172b39ad;padding:6px 12px;border-radius:4px}
+#aim{top:50%;font-size:22px}
+body[data-scene=surface] #app:has(#targetCard.expanded) #walkHud{visibility:hidden}
+body[data-scene=surface] #app #flightReadout{background:#0e2436b3}
+body[data-scene=surface] #coordsReadout{white-space:pre;font:bold 11px/1.15 monospace}

@@ -53,12 +53,12 @@ export function landscape(body,frame){
       const valley=4-7*(1-smooth(2,9,bank))+smooth(16,43,d)*(10+7*Math.sin(b*.27+c*.12));
       high=mix(valley,high,smooth(36,85,d));
     }else high=6+high*.68;
-    const level=Math.floor(mix(4,high+n(19,1)*5+n(7,2)*1.7+n(3,3)*.55+.45,smooth(6,18,d)));
+    const level=Math.floor(mix(4.45,high+n(19,1)*5+n(7,2)*1.7+n(3,3)*.55+.45,smooth(6,18,d)));
     const cold=ice||green&&(Math.abs(p[2])>.78||level>16+n(9,8)*3);
     const tile=cold?(level<=0||ice&&tag<.17?4:5):dry?(level>10?2:3):
       green?(level<=1?3:level>13?2:level>8&&tag<.09?1:0):2;
     const water=green&&!cold&&level<0,h=cold?Math.max(0,level):level;
-    return {h,tile,water,tree:tile===0&&d>8&&tag>.975,tag,ground:water?-.62:h};
+    return {h,tile,water,tree:tile===0&&d>13&&tag>.975,tag,ground:water?-.62:h};
   }
   return {body,sphere,column,air:green||dry};
 }
