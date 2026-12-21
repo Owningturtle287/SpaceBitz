@@ -131,9 +131,15 @@ export function surfaceMode({state,settings,$,findBody,launch,notify,persist,gam
   }
   screen.onpointerdown=e=>{
     if(!playing()||look||e.button!==0)return;
-    if(e.pointerType==='mouse'&&activePlatform()==='desktop'&&screen.requestPointerLock)screen.requestPointerLock()?.catch(()=>{});
-    look={id:e.pointerId,...gamePoint(e)};screen.setPointerCapture(e.pointerId);
+    if(document.pointerLockElement===screen)return;
+    look={id:e.pointerId,...gamePoint(e)};
+    // Locked mouse events and explicit pointer capture are mutually exclusive.
+    if(e.pointerType==='mouse'&&activePlatform()==='desktop'&&screen.requestPointerLock){
+      screen.requestPointerLock()?.catch(()=>{});return;
+    }
+    screen.setPointerCapture(e.pointerId);
   };
+  document.addEventListener('pointerlockchange',()=>{look=null;});
   document.addEventListener('mousemove',e=>{if(document.pointerLockElement===screen)rotate(e.movementX*.0027,e.movementY*.0027);});
   screen.onpointermove=e=>{
     if(look?.id!==e.pointerId||document.pointerLockElement===screen)return;
