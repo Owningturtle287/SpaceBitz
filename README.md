@@ -8,12 +8,12 @@ An installable retro space exploration game. Start on Earth or a generated home 
 
 For local development, serve this directory with `python3 -m http.server 8000` and open `http://localhost:8000`. There is no build step or external runtime dependency.
 
-- New games start on their home planet beside the lander. Select the lander and choose **Launch** to explore space; the planet remains identified as home in its information and voyage log.
+- **Start Game → Earth** drops you beside a 3D lander. **Generate** uses the generated system. See the [Windows archive](https://github.com/Owningturtle287/SpaceBitz/tree/desktop/Windows) for the separate desktop build.
 - Tap a world or choose it from the system list. **Hyperdrive** flies toward it at **0.5 AU/s**; trips within a planet’s moon system use **Orbit Drive at 0.1 ls/s**. The drive is chosen at departure and stays fixed. **Land** becomes available nearby. Gas and ice giants have no solid landing surface; explore their moons.
 - Select the central star and choose **Hyperdrive** to approach its near side and stop outside the stellar disk.
 - The **flight-speed slider**, beside the terminal, selects Orbit, Hyperspace or Warp Drive in system view. Deep Space holds it at Warp; use the green target control to enter a selected system. Warp Drive opens nearby generated systems. Select a star, travel to it, then enter its system beside its outermost planet (Neptune for Sol).
-- Use WASD / arrow keys or the touch joystick. System flight speed is independent of zoom: select **Orbit (0.1 ls/s)** or **Hyperspace (0.5 AU/s)** on the slider for free flight. Automatic travel chooses its own appropriate drive. Deep Space always uses **Warp Drive (9 ly/s)**. The optional speed readout is in Settings. Active travel shows a pixel red **X**; Escape also cancels. Drag to pan; pinch, scroll, or use + / − to zoom. The **orbital-centering icon beside the system chart** fits the orbital map; **Center** smoothly pans to the ship or surface explorer at your current zoom over 1.3 seconds. Press again after centering completes to zoom in and follow the moving ship (to 2.4× on surfaces/Deep Space). The full-size labeled Follow toggle beside Center starts or stops following at the current zoom. Zoom keeps Follow enabled; panning temporarily inspects the scene, then smoothly returns two seconds after the last drag without changing zoom. Reduced motion makes each step immediate.
-- Collect glowing surface samples and return to the lander to launch. Your logbook records first landings and samples.
+- Use WASD / arrow keys or the touch joystick. System flight speed is independent of zoom: select **Orbit (0.1 ls/s)** or **Hyperspace (0.5 AU/s)** on the slider for free flight. Automatic travel chooses its own appropriate drive. Deep Space always uses **Warp Drive (9 ly/s)**. The optional speed readout is in Settings. Active travel shows a pixel red **X**; Escape also cancels. Drag to pan; pinch, scroll, or use + / − to zoom. The **orbital-centering icon beside the system chart** fits the orbital map; **Center** smoothly pans to the ship at your current zoom over 1.3 seconds. Press again after centering completes to zoom in and follow the moving ship (to 2.4× in Deep Space). The full-size labeled Follow toggle beside Center starts or stops following at the current zoom. Zoom keeps Follow enabled; panning temporarily inspects the scene, then smoothly returns two seconds after the last drag without changing zoom. Reduced motion makes each step immediate.
+- **On foot** use the joystick and drag to look. Push the stick to its rim to run. Tap Jump, switch views using the camera button, and approach crystals to collect them. The ship compass turns you toward the lander. Launch is available within 6.5 m. With a keyboard, use WASD, Shift, Space, V and E for movement, running, jumping, switching view and interaction. Click to capture the mouse and Escape to release it.
 - Settings are available in the startup menu and in game: music and volume, star drift and twinkle, orbit and Goldilocks overlays, labels, travel trails, coordinates, coordinate grid, FPS, terrain detail, rendering resolution, input mode, joystick placement, pause, and optional instant travel.
 - The original soft-synth melody plays continuously through the menu and gameplay. Where autoplay is blocked, the first tap or keypress starts audio. Music pauses while the app is hidden.
 
@@ -51,23 +51,25 @@ Use the **orbital-centering icon beside the system chart** for the full orbital 
 
 | Scene | One square | Origin | Distance display |
 | --- | --- | --- | --- |
-| Surface | 1 metre, matching the standing astronaut's visible height | Landing ship | m, then km at 1,000 m |
+| Surface | 1 metre per block | Lander | X, Y and Z in metres |
 | System | 1 light-second | Central star | ls, then AU at 500 ls |
 | Interstellar chart | 1 light-year | Home system | ly |
 
-The **500 light-seconds = 1 AU** convention is intentionally rounded for the game. Physical diameters and orbits are stored in kilometres/AU; the system's light-second conversion uses AU/500 consistently. The standard cannot be changed in Settings. Coordinates use +X right and +Y down, rounded to whole base units (m, ls or ly) without decimal places. Body diameters always display kilometres. The grid defaults off; use **Settings → Coordinate grid** to toggle it. The choice is saved. Selected squares and routes remain visible with the grid off. On zoomed-out views, intermediate grid lines are skipped for legibility without changing the underlying unit. The chart is procedural, not a map of real nearby stars.
+The **500 light-seconds = 1 AU** convention is intentionally rounded for the game. Physical diameters and orbits are stored in kilometres/AU; the system's light-second conversion uses AU/500 consistently. The standard cannot be changed in Settings. In space, coordinates use +X right and +Y down, rounded to whole base units (m, ls or ly) without decimal places. Body diameters always display kilometres. The grid defaults off; use **Settings → Coordinate grid** to toggle it. The choice is saved. Selected squares and routes remain visible with the grid off. On zoomed-out views, intermediate grid lines are skipped for legibility without changing the underlying unit. The chart is procedural, not a map of real nearby stars.
 
-Double-tap/click empty space or a planet/moon surface to frame a coordinate, then engage the green travel lever beside the terminal. A single tap selects celestial objects, samples and landers. Selected areas have an unfilled outline rather than a tinted interior. The target panel shows the location and remaining distance. The pixel red **X**, Escape, or manual movement cancels the route; arrival stops at the exact square centre. Tapping celestial objects still selects those objects. Coordinates appear directly beneath the clock with matching styling.
+Double-tap/click empty space in either 2D view to frame a coordinate, then engage the green travel lever beside the terminal. A single tap selects celestial objects. Selected areas have an unfilled outline rather than a tinted interior. The target panel shows the location and remaining distance. The pixel red **X**, Escape, or manual movement cancels the route; arrival stops at the exact square centre. Tapping celestial objects still selects those objects. Coordinates appear directly beneath the clock with matching styling.
 
 ## Art and terrain
 
 The compact translucent panels use stepped pixel corners. The speed slider uses three pixel detents over a widening stepped taper: light-blue Orbit at its narrow tip, yellow Hyperspace in the middle and purple Warp at its widest end. Reduced motion removes control transitions.
 
-The explorer's standing height is exactly one-third of the local landing shuttle's visible height. The 1 km spacecraft standard applies to physical system flight; the surface shuttle uses the existing metre-scale artwork, and the Deep Space map uses symbolic spacecraft/star markers. Four facing directions each have eight distance-driven poses and a separate idle stance. The astronaut, shadow, ships, lander and samples scale with camera zoom.
+The explorer and shuttle are 3D models. Eight walking poses advance with distance. The 2D system ship and symbolic Deep Space markers keep their original scales.
 
 Stellar surfaces show circulating pixel convection, bright granules, dark channels and evolving sunspot groups. Broad, curling plasma extrusions share the surface palette and grow and recede at the limb. Spot groups and eruptions scale with radius, rotation and magnetic activity; giant structures can exceed 28,000 km. Brown dwarfs use atmospheric clouds rather than solar granulation. Pulsar phase follows its listed spin period, with exposure-averaged fast beams when the display cannot resolve individual rotations. Activity timing is artistically accelerated and does not predict real solar weather. Reduced-motion mode freezes that visual activity.
 
-Terrain samples continuous, seeded noise in world coordinates, using small cached raster chunks. Pixel density is adjustable. Landing sites have a dry clearing; water slows both manual walking and waypoint travel.
+Landable worlds use their catalog diameters. Earth has a radius of 6,371,000 m. The reference sphere is finite. Coordinates X and Z are longitude and southward latitude converted to arc lengths at that radius. Y is elevation above sea level. The terrain is procedural, including the continents and oceans. It does not reproduce real geographical features.
+
+The renderer builds exposed faces around the player in 12 × 12 column chunks with 32 × 32 tiles. The local grid follows the spherical surface with a new tangent frame every 256 m. This approximates curvature locally. Surface saves preserve that frame, position and viewpoint. Legacy 2D landings resume at the ship. A short-range software renderer provides a simplified view without WebGL.
 
 Background stars drift independently of the ship and camera. System orbit paths and zone shading are clipped to the viewport before drawing; close-up body textures are source-cropped so true physical distances never become enormous GPU paths or raster targets. Each frame clears opaque space before the scene is drawn. WebKit uses its software canvas path to avoid an observed high-DPI first-frame scaling failure; other engines retain their accelerated path.
 
@@ -100,7 +102,8 @@ The root keeps the app entry and install/offline files, package configuration an
 | `src/core/` | Settings, audio, viewport, units and app updates |
 | `src/flight/` | Movement, navigation and drive state |
 | `src/universe/` | Generation, physical model, classification and exploration |
-| `src/rendering/` | Canvas geometry, textures, sprites, terrain and weather |
+| `src/rendering/` | Canvas geometry, textures, sprites and weather |
+| `src/surface/` | Spherical coordinates, voxel meshes, WebGL and walking controls |
 | `src/ui/`, `src/terminal/`, `src/journal/` | HUD helpers, terminal and Log |
 | `src/storage/` | Save validation, migration and voyage storage |
 | `src/generated/` | Generated in-game changelog |

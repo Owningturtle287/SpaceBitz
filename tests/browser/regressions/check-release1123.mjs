@@ -10,7 +10,15 @@ export async function checkRelease1123(page,engine){
     const results=[];
     for(const scene of ['system','surface','chart'])for(const reduced of [false,true]){
       s.scene=scene;s.save.landed=scene==='surface'?'sol:Earth':null;g.settings.reducedMotion=reduced;g.applySettings();
-      const p=scene==='surface'?s.save.surface:scene==='chart'?s.save.chart:s.save.ship;
+      if(scene==='surface'){
+        // Walk in the active 3D frame. A map pan or waypoint must never take over.
+        const actor=g.terrain.actor,initial=actor.x,yaw=actor.yaw;
+        s.keys.add('d');g.update(100,0);s.keys.clear();
+        if(actor.x<=initial||actor.yaw!==yaw||s.autopilot||s.waypoint)throw Error('3D strafing or camera failed');
+        if(s.save.walk.x!==actor.x||s.save.walk.z!==actor.z)throw Error('Position was not persisted');
+        results.push({scene,reduced,metres:actor.x-initial});continue;
+      }
+      const p=scene==='chart'?s.save.chart:s.save.ship;
       p.x=1e7;p.y=1e7;s.camera={x:p.x+10000,y:p.y-10000};s.zoom=scene==='system'?.001:.65;
       s.selected=s.waypoint=null;s.centerZoom=null;s.centerReady=false;s.followShip=false;s.focusBody=s.followBody=null;s.panUntil=0;
       const view=()=>JSON.stringify({camera:s.camera,zoom:s.zoom}),before=view(),shipBefore=p.x;
